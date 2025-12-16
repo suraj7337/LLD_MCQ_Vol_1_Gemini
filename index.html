@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Design MCQ Challenge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+   
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7fafc;
+        }
+        .container {
+            max-width: 800px;
+        }
+        .option-button {
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .option-button:hover:not(.disabled):not(.correct):not(.incorrect) {
+            background-color: #e0f2f1; /* Tailwind teal-50 */
+            border-color: #4fd1c5; /* Tailwind teal-400 */
+        }
+        .correct {
+            background-color: #c6f6d5 !important; /* Tailwind green-200 */
+            border-color: #38a169 !important; /* Tailwind green-600 */
+            pointer-events: none;
+        }
+        .incorrect {
+            background-color: #fed7d7 !important; /* Tailwind red-200 */
+            border-color: #e53e3e !important; /* Tailwind red-600 */
+            pointer-events: none;
+        }
+        .selected-wrong {
+            background-color: #fca5a5 !important; /* Tailwind red-300 */
+            border-color: #991b1b !important;
+            box-shadow: 0 0 5px rgba(239, 68, 68, 0.5);
+        }
+        .disabled {
+            pointer-events: none;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+     
+    
+
+    <div class="container mx-auto bg-white shadow-xl rounded-2xl p-6 md:p-10 border border-gray-100">
+
+        <header class="mb-8 border-b pb-4">
+            <h1 class="text-3xl font-bold text-teal-700">System Design MCQ Challenge</h1>
+            <p class="text-gray-500 mt-1">Based on core concepts from "LLD Interview ". powered by Google Gemini</p>
+        </header>
+
+        <!-- Quiz Area -->
+        <div id="quiz-area">
+            <p id="progress-text" class="text-sm font-medium text-teal-600 mb-4">Question 1 of 32</p>
+
+            <div class="bg-teal-50 p-6 rounded-xl mb-6 shadow-md">
+                <p id="question-text" class="text-xl font-semibold text-gray-800"></p>
+            </div>
+
+            <div id="options-container" class="space-y-3">
+                <!-- Option buttons will be injected here -->
+            </div>
+
+            <button id="next-button" onclick="nextQuestion()" class="mt-8 w-full md:w-auto px-6 py-3 bg-teal-600 text-white font-semibold rounded-lg shadow-lg hover:bg-teal-700 transition duration-150 disabled:opacity-50" disabled>
+                Next Question
+            </button>
+
+            <div id="feedback-message" class="mt-4 text-center p-3 rounded-lg hidden"></div>
+        </div>
+
+        <!-- Result Area -->
+        <div id="result-area" class="hidden text-center">
+            <h2 class="text-3xl font-bold text-teal-700 mb-4">Quiz Complete!</h2>
+            <p class="text-xl text-gray-700 mb-6">You've reached the end of the challenge.</p>
+            
+            <div class="bg-teal-100 p-8 rounded-xl shadow-inner inline-block">
+                <p class="text-5xl font-extrabold text-teal-800" id="final-score">0 / 32</p>
+                <p class="text-lg text-teal-600 mt-2">Total Correct Answers</p>
+            </div>
+
+            <button onclick="window.location.reload()" class="mt-8 w-full px-6 py-3 bg-gray-500 text-white font-semibold rounded-lg shadow-lg hover:bg-gray-600 transition duration-150">
+                Start Over
+            </button>
+        </div>
+
+    </div>
+
+    <script type="module">
+        // import { quizData } from './quiz_Data/general_quiz.js';
+        // import {chapter_01_quiz_data as quizData} from './quiz_Data/chapter_01.js';
+        // import {chapter_02_quiz_data as quizData} from './quiz_Data/chapter_02.js';
+        // import {chapter_03_quiz_data as quizData} from './quiz_Data/chapter_03.js';
+        // import {chapter_04_quiz_data as quizData} from './quiz_Data/chapter_04.js';
+        // import {chapter_05_quiz_data as quizData} from './quiz_Data/chapter_05.js';
+        // import {chapter_06_quiz_data as quizData} from './quiz_Data/chapter_06.js';
+        // import {chapter_07_quiz_data as quizData} from './quiz_Data/chapter_07.js';
+        // import {chapter_08_quiz_data as quizData} from './quiz_Data/chapter_08.js';
+        
+
+        import {quiz_data as quizData} from './quiz_Data/vol1_all_chapters.js';
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answered = false;
+        
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const progressText = document.getElementById('progress-text');
+        const nextButton = document.getElementById('next-button');
+        const quizArea = document.getElementById('quiz-area');
+        const resultArea = document.getElementById('result-area');
+        const finalScore = document.getElementById('final-score');
+        const feedbackMessage = document.getElementById('feedback-message');
+
+        function loadQuestion() {
+            if (currentQuestionIndex >= quizData.length) {
+                showResults();
+                return;
+            }
+
+            const currentQuestion = quizData[currentQuestionIndex];
+            
+            // Update progress and question text
+            progressText.textContent = `Question ${currentQuestionIndex + 1} of ${quizData.length} (Chapter ${currentQuestion.chapter})`;
+            questionText.textContent = currentQuestion.q;
+            
+            optionsContainer.innerHTML = '';
+            feedbackMessage.classList.add('hidden');
+            nextButton.disabled = true;
+            answered = false;
+
+            // Create option buttons
+            currentQuestion.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.className = 'option-button w-full text-left p-4 border border-gray-300 rounded-lg text-gray-700 bg-white shadow-sm hover:shadow-md';
+                button.setAttribute('data-index', index);
+                button.onclick = () => selectOption(button, index);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+       window.selectOption =  function(selectedButton, selectedIndex) {
+            if (answered) return;
+
+            answered = true;
+            nextButton.disabled = false;
+            
+            const currentQuestion = quizData[currentQuestionIndex];
+            const correctIndex = currentQuestion.answerIndex;
+            const allOptions = optionsContainer.querySelectorAll('.option-button');
+
+            // Disable all buttons
+            allOptions.forEach(btn => btn.classList.add('disabled'));
+
+            if (selectedIndex === correctIndex) {
+                // Correct answer
+                score++;
+                selectedButton.classList.add('correct');
+                feedbackMessage.textContent = "✅ Correct! Great job on this concept.";
+                feedbackMessage.classList.remove('hidden', 'bg-red-100', 'text-red-700');
+                feedbackMessage.classList.add('bg-green-100', 'text-green-700');
+
+            } else {
+                // Incorrect answer
+                selectedButton.classList.add('incorrect', 'selected-wrong');
+                
+                // Highlight the correct answer
+                allOptions[correctIndex].classList.add('correct');
+                
+                feedbackMessage.textContent = `❌ Incorrect. The correct answer was: ${currentQuestion.options[correctIndex]}`;
+                feedbackMessage.classList.remove('hidden', 'bg-green-100', 'text-green-700');
+                feedbackMessage.classList.add('bg-red-100', 'text-red-700');
+            }
+        }
+
+        window.nextQuestion =  function() {
+            if (!answered) return;
+
+            currentQuestionIndex++;
+            loadQuestion();
+        }
+
+        window.showResults = function() {
+            quizArea.classList.add('hidden');
+            resultArea.classList.remove('hidden');
+            finalScore.textContent = `${score} / ${quizData.length}`;
+        }
+
+        // Initialize the quiz on load
+        window.onload = loadQuestion;
+    </script>
+</body>
+</html>
